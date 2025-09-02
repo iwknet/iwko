@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Markdown 编辑器</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body { 
+      margin: 0; 
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f8fafc;
+      color: #1f2937;
+      overflow-x: hidden; /* 只隐藏水平滚动条 */
+    }
+    
+    /* 主容器 - 全屏可滚动 */
+    .main {
+      width: 100%;
+      min-height: 100vh;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    /* 编辑器面板 */
+    .editor-panel {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .panel-title {
+      background: #f8fafc;
+      padding: 16px 20px;
+      border-bottom: 1px solid #e5e7eb;
+      font-weight: 600;
+      color: #374151;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .panel-content { 
+      padding: 20px; 
+    }
+    
+    /* 快捷工具栏 */
+    .quick-toolbar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+      padding: 16px;
+      background: #f8fafc;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+    }
+    .quick-btn {
+      padding: 8px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      background: white;
+      color: #374151;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .quick-btn:hover {
+      background: #f3f4f6;
+      border-color: #9ca3af;
+      transform: translateY(-1px);
+    }
+    .quick-btn:active { transform: translateY(0); }
+    
+    /* 主要按钮组 */
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-primary {
+      background: #1e40af;
+      color: white;
+    }
+    .btn-primary:hover { background: #1e3a8a; transform: translateY(-1px); }
+    .btn-secondary {
+      background: #6b7280;
+      color: white;
+    }
+    .btn-secondary:hover { background: #4b5563; transform: translateY(-1px); }
+    .btn-danger {
+      background: #dc2626;
+      color: white;
+    }
+    .btn-danger:hover { background: #b91c1c; transform: translateY(-1px); }
+    .btn-warning {
+      background: #f59e0b;
+      color: white;
+    }
+    .btn-warning:hover { background: #d97706; transform: translateY(-1px); }
+    
+    /* 状态提示 */
+    .status {
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-top: 16px;
+      display: none;
+    }
+    .status.success { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+    .status.error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .status.info { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+    
+    /* 编辑器样式优化 */
+    .EasyMDEContainer {
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #e5e7eb;
+      margin-bottom: 16px;
+    }
+    .editor-toolbar {
+      background: #f9fafb !important;
+      border-bottom: 1px solid #e5e7eb !important;
+      padding: 8px !important;
+    }
+    .editor-toolbar a {
+      color: #374151 !important;
+      border: 1px solid transparent !important;
+      border-radius: 4px !important;
+      padding: 4px 6px !important;
+    }
+    .editor-toolbar a:hover {
+      background: #e5e7eb !important;
+      border-color: #d1d5db !important;
+    }
+    .CodeMirror {
+      font-size: 14px;
+      line-height: 1.6;
+      padding: 16px !important;
+      min-height: 500px !important;
+    }
+    
+    /* 隐藏所有滚动条 */
+    ::-webkit-scrollbar {
+      width: 0 !important;
+      height: 0 !important;
+      display: none !important;
+    }
+    
+    /* Firefox 隐藏滚动条 */
+    * {
+      scrollbar-width: none !important;
+      -ms-overflow-style: none !important;
+    }
+    
+    /* 编辑器内部滚动条隐藏 */
+    .CodeMirror-scrollbar-filler,
+    .CodeMirror-gutter-filler {
+      display: none !important;
+    }
+    
+    /* 自定义弹窗样式 */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+    }
+    .modal {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      max-width: 400px;
+      width: 90%;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+      animation: modalSlideIn 0.3s ease;
+    }
+    .modal-header {
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #1f2937;
+      margin: 0;
+    }
+    .modal-content {
+      margin-bottom: 24px;
+      color: #6b7280;
+      line-height: 1.6;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+    }
+    .modal-btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .modal-btn-secondary {
+      background: #f3f4f6;
+      color: #374151;
+      border: 1px solid #d1d5db;
+    }
+    .modal-btn-secondary:hover {
+      background: #e5e7eb;
+    }
+    .modal-btn-danger {
+      background: #dc2626;
+      color: white;
+    }
+    .modal-btn-danger:hover {
+      background: #b91c1c;
+    }
+    
+    @keyframes modalSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    
+    /* 响应式设计 */
+    @media (max-width: 1200px) {
+      .main { padding: 16px; }
+      .quick-toolbar {
+        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      }
+    }
+    
+    @media (max-width: 992px) {
+      .main { padding: 16px; }
+      .quick-toolbar {
+        grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+        gap: 6px;
+        padding: 12px;
+      }
+      .quick-btn {
+        padding: 6px 8px;
+        font-size: 12px;
+        gap: 4px;
+      }
+    }
+    
+    @media (max-width: 768px) {
+      .main { padding: 12px; }
+      .panel-content { padding: 16px; }
+      .panel-title { padding: 12px 16px; }
+      
+      .quick-toolbar {
+        grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+        gap: 6px;
+        padding: 12px;
+      }
+      .quick-btn {
+        padding: 6px 8px;
+        font-size: 11px;
+        gap: 4px;
+      }
+      
+      .toolbar {
+        flex-direction: column;
+        gap: 8px;
+      }
+      .btn {
+        justify-content: center;
+        padding: 12px 16px;
+      }
+      
+      .modal {
+        margin: 20px;
+        padding: 20px;
+      }
+      .modal-actions {
+        flex-direction: column;
+      }
+    }
+    
+    @media (max-width: 576px) {
+      .main { padding: 8px; }
+      .panel-content { padding: 12px; }
+      .panel-title { padding: 10px 12px; }
+      
+      .quick-toolbar {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 4px;
+        padding: 8px;
+      }
+      .quick-btn {
+        font-size: 10px;
+        padding: 8px 6px;
+        gap: 3px;
+      }
+      
+      .toolbar {
+        gap: 6px;
+      }
+      .btn {
+        padding: 10px 14px;
+        font-size: 13px;
+      }
+      
+      .CodeMirror {
+        min-height: 400px !important;
+        padding: 12px !important;
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .quick-toolbar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .quick-btn {
+        font-size: 9px;
+        padding: 6px 4px;
+      }
+      
+      .btn {
+        padding: 8px 12px;
+        font-size: 12px;
+      }
+      
+      .modal {
+        margin: 16px;
+        padding: 16px;
+      }
+      .modal-title {
+        font-size: 16px;
+      }
+      .modal-content {
+        font-size: 14px;
+      }
+    }
+    
+    /* 暗色模式支持 */
+    @media (prefers-color-scheme: dark) {
+      body { background: #111827; color: #f9fafb; }
+      .editor-panel, .panel-content { background: #1f2937; }
+      .panel-title { background: #374151; color: #f9fafb; }
+      .quick-toolbar { background: #374151; border-color: #4b5563; }
+      .quick-btn { background: #4b5563; color: #f9fafb; border-color: #6b7280; }
+      .quick-btn:hover { background: #6b7280; }
+      .EasyMDEContainer { border-color: #4b5563; }
+      .editor-toolbar { background: #374151 !important; border-color: #4b5563 !important; }
+      .CodeMirror { background: #1f2937 !important; color: #f9fafb !important; }
+      .modal { background: #1f2937; color: #f9fafb; }
+      .modal-header { border-color: #4b5563; }
+    }
+  </style>
+</head>
+<body>
+  <div class="main">
+    <div class="editor-panel">
+      <div class="panel-title">
+        <span>编辑区域</span>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span style="font-size: 12px; opacity: 0.7;">支持所有 Markdown 语法</span>
+          <button id="logoutBtn" class="btn btn-warning" style="padding: 6px 12px; font-size: 12px;">
+            退出登录
+          </button>
+        </div>
+      </div>
+      <div class="panel-content">
+        <!-- 快捷工具栏 -->
+        <div class="quick-toolbar">
+          <button class="quick-btn" onclick="insertText('# ', '')">📝 标题1</button>
+          <button class="quick-btn" onclick="insertText('## ', '')">📝 标题2</button>
+          <button class="quick-btn" onclick="insertText('### ', '')">📝 标题3</button>
+          <button class="quick-btn" onclick="insertText('**', '**')">🔤 粗体</button>
+          <button class="quick-btn" onclick="insertText('*', '*')">🔤 斜体</button>
+          <button class="quick-btn" onclick="insertText('`', '`')">💻 代码</button>
+          <button class="quick-btn" onclick="insertText('[', '](链接)')">🔗 链接</button>
+          <button class="quick-btn" onclick="insertText('![', '](图片链接)')">🖼️ 图片</button>
+          <button class="quick-btn" onclick="insertText('- ', '')">📋 无序列表</button>
+          <button class="quick-btn" onclick="insertText('1. ', '')">📋 有序列表</button>
+          <button class="quick-btn" onclick="insertText('> ', '')">💬 引用</button>
+          <button class="quick-btn" onclick="insertText('```\n', '\n```')">📦 代码块</button>
+          <button class="quick-btn" onclick="insertText('| ', ' | |\n|---|---|\n| | |')">📊 表格</button>
+          <button class="quick-btn" onclick="insertText('---', '')">➖ 分割线</button>
+          <button class="quick-btn" onclick="insertText('~~', '~~')">❌ 删除线</button>
+          <button class="quick-btn" onclick="insertText('`', '`')">💻 行内代码</button>
+        </div>
+        
+        <!-- 主要按钮组 -->
+        <div class="toolbar">
+          <button id="saveBtn" class="btn btn-primary">
+            💾 保存到文件
+          </button>
+          <button id="previewBtn" class="btn btn-secondary">
+            👁️ 新窗口预览
+          </button>
+          <button id="clearBtn" class="btn btn-danger">
+            🗑️ 清空内容
+          </button>
+          <button id="undoBtn" class="btn btn-secondary">
+            ↩️ 撤销
+          </button>
+          <button id="redoBtn" class="btn btn-secondary">
+            ↪️ 重做
+          </button>
+        </div>
+        
+        <textarea id="editor"></textarea>
+        
+        <div id="status" class="status info">
+          准备就绪，开始编辑吧！使用上方快捷按钮快速插入常用格式。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自定义弹窗 -->
+  <div id="clearModal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">⚠️ 确认清空</h3>
+      </div>
+      <div class="modal-content">
+        确定要清空所有内容吗？此操作不可撤销，所有未保存的内容将丢失。
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn-secondary" onclick="hideModal('clearModal')">取消</button>
+        <button class="modal-btn modal-btn-danger" onclick="confirmClear()">确认清空</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js"></script>
+  <script>
+    // 检查登录状态
+    async function checkAuth() {
+      try {
+        const res = await fetch('api.php?action=get');
+        if (res.status === 401) {
+          // 未授权，跳转到登录页
+          window.location.href = 'login.php';
+          return false;
+        }
+        return true;
+      } catch (e) {
+        console.error('认证检查失败:', e);
+        return false;
+      }
+    }
+
+    // 初始化编辑器
+    const mde = new EasyMDE({
+      element: document.getElementById('editor'),
+      spellChecker: false,
+      autosave: { enabled: true, uniqueId: 'tutorial-md', delay: 1000 },
+      placeholder: '在这里输入 Markdown 内容...\n\n💡 使用上方快捷按钮快速插入常用格式\n💡 支持所有标准 Markdown 语法\n💡 自动保存功能已启用',
+      status: ['lines', 'words', 'cursor', 'characters'],
+      toolbar: [
+        'bold', 'italic', 'strikethrough', '|',
+        'heading', 'code', 'quote', 'unordered-list', 'ordered-list', '|',
+        'link', 'image', 'table', 'horizontal-rule', '|',
+        'preview', 'side-by-side', 'fullscreen', '|',
+        'guide'
+      ]
+    });
+
+    // 状态管理
+    const statusEl = document.getElementById('status');
+    function showStatus(message, type = 'info') {
+      statusEl.textContent = message;
+      statusEl.className = `status ${type}`;
+      statusEl.style.display = 'block';
+      setTimeout(() => {
+        statusEl.style.display = 'none';
+      }, 4000);
+    }
+
+    // 弹窗管理
+    function showModal(modalId) {
+      document.getElementById(modalId).style.display = 'flex';
+    }
+    
+    function hideModal(modalId) {
+      document.getElementById(modalId).style.display = 'none';
+    }
+
+    // 插入文本函数
+    function insertText(before, after) {
+      const cm = mde.codemirror;
+      const selection = cm.getSelection();
+      const cursor = cm.getCursor();
+      
+      if (selection) {
+        // 有选中文本，在前后插入
+        cm.replaceSelection(before + selection + after);
+      } else {
+        // 无选中文本，插入并移动光标
+        cm.replaceRange(before + after, cursor);
+        if (after) {
+          cm.setCursor({ line: cursor.line, ch: cursor.ch + before.length });
+        }
+      }
+      
+      cm.focus();
+      showStatus(`已插入: ${before}${after ? '...' : ''}`, 'success');
+    }
+
+    // 加载内容
+    async function loadContent() {
+      try {
+        const res = await fetch('api.php?action=get');
+        if (!res.ok) throw new Error('加载失败');
+        const data = await res.text();
+        mde.value(data);
+        showStatus('内容加载成功', 'success');
+      } catch (e) {
+        showStatus('加载失败：' + e.message, 'error');
+      }
+    }
+
+    // 保存内容
+    async function saveContent() {
+      try {
+        const content = mde.value();
+        const form = new FormData();
+        form.append('action', 'save');
+        form.append('content', content);
+        
+        const res = await fetch('api.php', { method: 'POST', body: form });
+        const text = await res.text();
+        
+        if (!res.ok) throw new Error(text || '保存失败');
+        showStatus('保存成功！', 'success');
+      } catch (e) {
+        showStatus('保存失败：' + e.message, 'error');
+      }
+    }
+
+    // 清空内容
+    function showClearModal() {
+      showModal('clearModal');
+    }
+    
+    function confirmClear() {
+      mde.value('');
+      hideModal('clearModal');
+      showStatus('内容已清空', 'info');
+    }
+
+    // 退出登录
+    function logout() {
+      if (confirm('确定要退出登录吗？')) {
+        window.location.href = 'logout.php';
+      }
+    }
+
+    // 事件绑定
+    document.getElementById('saveBtn').addEventListener('click', saveContent);
+    document.getElementById('previewBtn').addEventListener('click', () => {
+      const content = mde.value();
+      if (content.trim()) {
+        const encodedContent = encodeURIComponent(content);
+        window.open(`../index.html?preview=1&content=${encodedContent}`, '_blank');
+      } else {
+        showStatus('请先输入一些内容', 'error');
+      }
+    });
+    document.getElementById('clearBtn').addEventListener('click', showClearModal);
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      mde.codemirror.execCommand('undo');
+      showStatus('已撤销', 'info');
+    });
+    document.getElementById('redoBtn').addEventListener('click', () => {
+      mde.codemirror.execCommand('redo');
+      showStatus('已重做', 'info');
+    });
+    document.getElementById('logoutBtn').addEventListener('click', logout);
+
+    // 键盘快捷键
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        if (e.key === 's') {
+          e.preventDefault();
+          saveContent();
+        }
+        if (e.key === 'z' && !e.shiftKey) {
+          e.preventDefault();
+          mde.codemirror.execCommand('undo');
+        }
+        if (e.key === 'z' && e.shiftKey) {
+          e.preventDefault();
+          mde.codemirror.execCommand('redo');
+        }
+      }
+    });
+
+    // 初始化
+    checkAuth().then(isAuth => {
+      if (isAuth) {
+        loadContent();
+      }
+    });
+  </script>
+</body>
+</html>
+
+

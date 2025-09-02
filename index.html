@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>教程网站</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div class="progress-container" aria-hidden="true">
+    <div class="progress-bar" id="reading-progress"></div>
+  </div>
+  <header class="topnav">
+    <div class="topnav-inner">
+      <button id="toc-global-toggle" class="topnav-btn" aria-label="切换目录" aria-controls="toc" aria-expanded="true">☰ 目录</button>
+      <div class="brand">教程网站</div>
+      <div class="spacer"></div>
+      <button id="copy-link-btn" class="topnav-btn" aria-label="复制当前页面链接" title="复制当前页面链接">复制链接</button>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" id="toc">
+      <div class="sidebar-inner">
+        <h2 class="sidebar-title">目录</h2>
+        <nav id="toc-content"></nav>
+      </div>
+    </aside>
+
+    <main class="content">
+      <article id="doc" class="markdown-body"></article>
+    </main>
+
+    <aside class="rightbar">
+      <div class="rightbar-inner">
+        <section class="block">
+          <h3>有用链接</h3>
+          <ul class="links" id="useful-links">
+            <li><a href="https://developer.mozilla.org/" target="_blank" rel="noopener">MDN 文档</a></li>
+            <li><a href="https://www.w3.org/TR/" target="_blank" rel="noopener">W3C 规范</a></li>
+            <li><a href="https://github.com/" target="_blank" rel="noopener">GitHub</a></li>
+          </ul>
+        </section>
+        <section class="block">
+          <h3>友情链接</h3>
+          <ul class="links" id="friend-links">
+            <li><a href="https://www.php.net/" target="_blank" rel="noopener">PHP 官方</a></li>
+            <li><a href="https://nodejs.org/" target="_blank" rel="noopener">Node.js</a></li>
+            <li><a href="https://vitejs.dev/" target="_blank" rel="noopener">Vite</a></li>
+          </ul>
+        </section>
+      </div>
+    </aside>
+  </div>
+  <div id="mobile-overlay" class="overlay" aria-hidden="true"></div>
+
+  <button id="back-to-top" class="back-to-top" aria-label="回到顶部" title="回到顶部">↑</button>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
+
+
